@@ -71,9 +71,11 @@ Run the ML scripts in order (TensorFlow 2, OpenCV, scikit-learn). The scripts ha
 
 ```bash
 python data_clean.py && python data_split.py
-python new_model.py          # trains, evaluates, saves apple_disease_model.keras
+python new_model.py          # trains, evaluates, saves best_apple_disease_model.keras
 python prediction_model.py   # predicts one image and prints advice
 ```
+
+Note: `prediction_model.py` loads `apple_disease_model.keras`, which is the file the older CNN baseline (`model_building.py`) writes, not the ResNet50 checkpoint. Point `model_path` at `best_apple_disease_model.keras` to use the ResNet50 model.
 
 ## Roadmap
 
