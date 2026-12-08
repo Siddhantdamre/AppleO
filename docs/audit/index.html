@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Split leakage audit</title>
+  <style>
+    :root { --ink:#1f2328; --muted:#59636e; --bg:#f6f8fa; --line:#d0d7de; --bad:#cf222e; --ok:#1a7f37; --accent:#0969da; }
+    * { box-sizing: border-box; }
+    body { margin:0; font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; color:var(--ink); background:var(--bg); line-height:1.5; }
+    .wrap { max-width:1080px; margin:0 auto; padding:24px 20px 48px; }
+    h1 { font-size:28px; margin:0 0 6px; } h2 { font-size:17px; margin:0 0 10px; }
+    p { margin:0 0 10px; } .muted { color:var(--muted); font-size:14px; }
+    .card { background:#fff; border:1px solid var(--line); border-radius:8px; padding:18px; margin-top:14px; }
+    .row { display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
+    button, .file { padding:9px 14px; border-radius:6px; border:1px solid var(--line); background:#fff; font:inherit; font-weight:600; cursor:pointer; }
+    button.primary { background:var(--ink); color:#fff; border-color:var(--ink); }
+    .file input { display:none; }
+    .big { font-size:34px; font-weight:700; line-height:1.1; }
+    .bad { color:var(--bad); } .ok { color:var(--ok); }
+    .kpis { display:grid; grid-template-columns: repeat(auto-fit, minmax(200px,1fr)); gap:12px; }
+    table { border-collapse:collapse; width:100%; font-size:14px; }
+    th, td { padding:6px 8px; border-bottom:1px solid var(--line); text-align:right; }
+    th:first-child, td:first-child { text-align:left; }
+    .pairs { display:grid; grid-template-columns: repeat(auto-fill, minmax(150px,1fr)); gap:10px; }
+    .pair { border:1px solid var(--line); border-radius:6px; padding:6px; font-size:12px; color:var(--muted); overflow-wrap:anywhere; }
+    .pair canvas { width:64px; height:64px; image-rendering:pixelated; border-radius:3px; }
+    .pair.conflict { border-color:var(--bad); }
+    code { background:var(--bg); padding:1px 5px; border-radius:4px; font-size:13px; }
+    input[type=range] { width:260px; }
+    svg text { font: 11px ui-sans-serif, system-ui, sans-serif; fill: var(--muted); }
+    #progress { font-size:14px; color:var(--muted); }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Did your test set see your training images?</h1>
+  <p class="muted">A random image-level split of a dataset that already contains flipped, rotated or re-exposed copies of the same leaf puts copies on both sides, and test accuracy then rewards memorisation. This page finds those copies, and checks that every split has the same class folders (AppleO turns folder order into label indices). It runs entirely in your browser: no image leaves this page.</p>
+
+  <div class="card">
+    <div class="row">
+      <button class="primary" id="demo">Run on the synthetic example</button>
+      <label class="file">Choose a dataset folder…<input type="file" id="folder" webkitdirectory multiple></label>
+      <span id="progress"></span>
+    </div>
+    <p class="muted" style="margin-top:10px">Folder layout: <code>&lt;any&gt;/train/&lt;class&gt;/*.jpg</code>, plus <code>val</code> (or <code>valid</code>/<code>validation</code>) and <code>test</code>: the layout <code>data_split.py</code> writes. The synthetic example is generated, not real data: 4 classes of procedural leaves with 7 planted augmented copies (one filed under the wrong class).</p>
+  </div>
+
+  <div id="out" hidden>
+    <div class="card">
+      <div class="kpis" id="kpis"></div>
+    </div>
+    <div class="card">
+      <h2>Best-match similarity of every test/val image to the training set</h2>
+      <p class="muted">Copies sit in a spike near 1.0; distinct images sit lower. Images with no hash candidate are not shown. Move the threshold to see how the counts change.</p>
+      <div id="hist"></div>
+      <div class="row"><label for="thr">Verification threshold (NCC): <b id="thrOut"></b></label><input type="range" id="thr" min="0.9" max="0.999" step="0.001" value="0.985"></div>
+    </div>
+    <div class="card">
+      <h2>Leakage by split pair</h2>
+      <div id="pairs"></div>
+    </div>
+    <div class="card">
+      <h2>Label order</h2>
+      <div id="labels"></div>
+    </div>
+    <div class="card">
+      <h2>Examples (query → closest training image)</h2>
+      <div class="pairs" id="examples"></div>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+import * as E from "./engine.js";
+const $ = (id) => document.getElementById(id);
+let data = null; // { splits: {name: [{id, cls, fp, draw(canvas)}]}, planted? }
+
+function drawImg(img) {
+  return (cv) => { cv.width = img.w; cv.height = img.h; cv.getContext("2d").putImageData(new ImageData(new Uint8ClampedArray(img.data), img.w, img.h), 0, 0); };
+}
+
+$("demo").onclick = () => {
+  $("progress").textContent = "Generating and fingerprinting…";
+  setTimeout(() => {
+    const { splits, planted } = E.makeSyntheticDataset(1);
+    data = { splits: Object.fromEntries(Object.entries(splits).map(([s, xs]) => [s, xs.map((x) => ({ id: x.id, cls: x.cls, fp: E.fingerprint(x.img), draw: drawImg(x.img) }))])), planted };
+    render();
+  }, 20);
+};
+
+const SPLIT = { train: "train", training: "train", val: "val", valid: "val", validation: "val", test: "test", testing: "test" };
+$("folder").onchange = async (ev) => {
+  const files = [...ev.target.files].filter((f) => /\.(jpe?g|png|bmp|webp|gif)$/i.test(f.name));
+  const splits = {};
+  for (const f of files) {
+    const parts = (f.webkitRelativePath || f.name).split("/");
+    const si = parts.findIndex((p) => SPLIT[p.toLowerCase()]);
+    if (si < 0 || si + 2 >= parts.length) continue;
+    (splits[SPLIT[parts[si].toLowerCase()]] ??= []).push({ file: f, cls: parts[si + 1], id: parts.slice(si).join("/") });
+  }
+  const total = Object.values(splits).reduce((n, xs) => n + xs.length, 0);
+  if (Object.keys(splits).length < 2) { $("progress").textContent = "Need at least two of train / val / test folders, each with class sub-folders."; return; }
+  const cv = new OffscreenCanvas(128, 128), cx = cv.getContext("2d", { willReadFrequently: true });
+  let done = 0;
+  for (const xs of Object.values(splits)) for (const x of xs) {
+    try {
+      const bmp = await createImageBitmap(x.file);
+      cx.drawImage(bmp, 0, 0, 128, 128); bmp.close?.();
+      const { data: px } = cx.getImageData(0, 0, 128, 128);
+      x.fp = E.fingerprint({ w: 128, h: 128, data: px });
+      const file = x.file;
+      x.draw = async (c) => { const b = await createImageBitmap(file); c.width = 64; c.height = 64; c.getContext("2d").drawImage(b, 0, 0, 64, 64); };
+    } catch { x.fp = null; }
+    if (++done % 50 === 0) { $("progress").textContent = `Fingerprinted ${done} / ${total}…`; await new Promise((r) => setTimeout(r)); }
+  }
+  for (const s of Object.keys(splits)) splits[s] = splits[s].filter((x) => x.fp);
+  data = { splits };
+  render();
+};
+
+$("thr").oninput = () => data && render();
+
+function render() {
+  const minNcc = +$("thr").value;
+  $("thrOut").textContent = minNcc.toFixed(3);
+  const t0 = performance.now();
+  const r = E.audit(data.splits, { minNcc });
+  const n = Object.values(data.splits).reduce((a, xs) => a + xs.length, 0);
+  $("progress").textContent = `${n} images, audited in ${Math.round(performance.now() - t0)} ms.`;
+  $("out").hidden = false;
+
+  const tt = r.pairs.find((p) => p.ref === "train" && p.query === "test") ?? r.pairs[0];
+  const conflicts = r.pairs.reduce((a, p) => a + p.labelConflicts, 0);
+  const pct = (x) => `${(100 * x).toFixed(1)}%`;
+  let truth = "";
+  if (data.planted) {
+    const flagged = new Set(r.pairs.filter((p) => p.ref === "train").flatMap((p) => p.hits.map((h) => h.query.id)));
+    const found = data.planted.filter((p) => flagged.has(p.id)).length;
+    truth = `<div><div class="big">${found}/${data.planted.length}</div><div class="muted">planted copies found (${flagged.size - found} false flags)</div></div>`;
+  }
+  $("kpis").innerHTML = `
+    <div><div class="big ${tt.leaked ? "bad" : "ok"}">${pct(tt.rate)}</div><div class="muted">of <b>${tt.query}</b> images have a near-copy in <b>${tt.ref}</b> (${tt.leaked} of ${tt.queryCount})</div></div>
+    <div><div class="big ${conflicts ? "bad" : "ok"}">${conflicts}</div><div class="muted">copies filed under a <b>different class</b> than their match</div></div>
+    <div><div class="big ${r.labelIssues.length ? "bad" : "ok"}">${r.labelIssues.length ? "Mismatch" : "Consistent"}</div><div class="muted">class folders across splits</div></div>${truth}`;
+
+  // histogram of best similarity (all pairs whose ref is train)
+  const sims = r.pairs.filter((p) => p.ref === "train").flatMap((p) => p.similarities).filter((s) => s !== null);
+  const lo = 0.8, bins = 40, counts = new Array(bins).fill(0);
+  for (const s of sims) counts[Math.min(bins - 1, Math.max(0, Math.floor(((s - lo) / (1 - lo)) * bins)))]++;
+  const W = 720, H = 150, L = 30, B = 22, max = Math.max(1, ...counts), bw = (W - L - 10) / bins;
+  const x = (v) => L + ((v - lo) / (1 - lo)) * (W - L - 10);
+  let svg = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Histogram of best-match similarity">`;
+  counts.forEach((c, i) => { const h = (c / max) * (H - B - 8); const left = lo + (i / bins) * (1 - lo); svg += `<rect x="${L + i * bw + 1}" y="${H - B - h}" width="${bw - 2}" height="${h}" fill="${left + (1 - lo) / bins > minNcc ? "#cf222e" : "#8c959f"}"><title>${c} images</title></rect>`; });
+  for (const v of [0.8, 0.85, 0.9, 0.95, 1]) svg += `<text x="${x(v)}" y="${H - 6}" text-anchor="middle">${v.toFixed(2)}</text>`;
+  svg += `<line x1="${x(minNcc)}" x2="${x(minNcc)}" y1="0" y2="${H - B}" stroke="#cf222e" stroke-dasharray="4 3"/><text x="${L - 4}" y="12" text-anchor="end">${max}</text></svg>`;
+  $("hist").innerHTML = svg + `<p class="muted">${sims.filter((s) => s < lo).length} candidates below ${lo} are not drawn.</p>`;
+
+  $("pairs").innerHTML = `<table><thead><tr><th>Query split → reference split</th><th>Images</th><th>Near-copies</th><th>Rate</th><th>Wrong-label copies</th></tr></thead><tbody>${r.pairs
+    .map((p) => `<tr><td>${p.query} → ${p.ref}</td><td>${p.queryCount}</td><td>${p.leaked}</td><td class="${p.leaked ? "bad" : ""}">${pct(p.rate)}</td><td>${p.labelConflicts}</td></tr>`).join("")}</tbody></table>
+    <h2 style="margin-top:16px">Per class (${tt.query} → ${tt.ref})</h2>
+    <table><thead><tr><th>Class</th><th>${tt.query} images</th><th>Near-copies</th><th>Rate</th></tr></thead><tbody>${Object.entries(tt.perClass)
+    .map(([c, v]) => `<tr><td>${c}</td><td>${v.total}</td><td>${v.leaked}</td><td>${v.total ? pct(v.leaked / v.total) : "–"}</td></tr>`).join("")}</tbody></table>`;
+
+  $("labels").innerHTML = `<p class="muted">Keras' <code>flow_from_directory</code> numbers classes in <b>sorted</b> order. Any code that maps a predicted index back to a name must use the same order (<code>sorted(os.listdir(...))</code>), and every split must contain every class folder.</p>
+    <table><thead><tr><th>Index</th><th>Class</th></tr></thead><tbody>${r.sortedIndex.map(([i, c]) => `<tr><td>${i}</td><td>${c}</td></tr>`).join("")}</tbody></table>
+    ${r.labelIssues.map((m) => `<p class="bad" style="margin-top:8px">${m}</p>`).join("") || `<p class="ok" style="margin-top:8px">Every split has the same ${r.classes.length} class folders.</p>`}`;
+
+  const SYM = ["as stored", "rotated 90°", "rotated 180°", "rotated 270°", "mirrored", "flipped vertically", "transposed", "anti-transposed"];
+  const ex = r.pairs.filter((p) => p.ref === "train").flatMap((p) => p.hits).sort((a, b) => (b.query.cls !== b.match.cls) - (a.query.cls !== a.match.cls) || b.similarity - a.similarity).slice(0, 24);
+  $("examples").innerHTML = ex.length ? "" : `<p class="muted">No near-copies at this threshold.</p>`;
+  for (const h of ex) {
+    const d = document.createElement("div");
+    const conflict = h.query.cls !== h.match.cls;
+    d.className = "pair" + (conflict ? " conflict" : "");
+    const a = document.createElement("canvas"), b = document.createElement("canvas");
+    h.query.draw(a); h.match.draw(b);
+    d.append(a, " ", b);
+    d.insertAdjacentHTML("beforeend", `<div>${h.query.id}<br>↳ ${h.match.id}<br>NCC ${h.similarity.toFixed(3)} · ${SYM[h.symmetry]}${conflict ? '<br><b class="bad">different class</b>' : ""}</div>`);
+    $("examples").append(d);
+  }
+}
+</script>
+</body>
+</html>
