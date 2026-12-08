@@ -41,7 +41,10 @@ if os.path.exists(image_path):
     if predicted_class is not None:
         try:
             train_dir = r'C:\Users\siddh\Projects\New folder\preprocessed_data\train'  # Correct path
-            class_names = os.listdir(train_dir)
+            # Must match training order: Keras numbers classes in sorted order. Unsorted
+            # os.listdir is filesystem-dependent and can attach the wrong disease name
+            # (and the wrong treatment advice) to a prediction.
+            class_names = sorted(d for d in os.listdir(train_dir) if os.path.isdir(os.path.join(train_dir, d)))
             predicted_class_name = class_names[predicted_class]
 
             if predicted_class_name in treatment_data:

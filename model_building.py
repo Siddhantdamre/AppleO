@@ -20,7 +20,10 @@ epochs = 10
 def load_data(data_dir, img_width, img_height): # Removed batch_size here
     images = []
     labels = []
-    class_names = os.listdir(data_dir)
+    # Sorted and directories only: the same order Keras flow_from_directory uses, on
+    # every OS. Unsorted os.listdir can differ between splits and machines, and a
+    # stray file would shift every index after it.
+    class_names = sorted(d for d in os.listdir(data_dir) if os.path.isdir(os.path.join(data_dir, d)))
 
     for class_index, class_name in enumerate(class_names):
         class_path = os.path.join(data_dir, class_name)
