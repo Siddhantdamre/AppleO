@@ -1,8 +1,8 @@
 import os
 import cv2
 
-cleaned_dataset_path = 'C:\Users\siddh\Projects\New folder/apple_disease_cleaned' # path to new directory
-original_dataset_path = 'C:\Users\siddh\Downloads\kaggle-apple-disease-dataset\datasets\train' # path to old directory
+cleaned_dataset_path = r'C:\Users\siddh\Projects\New folder/apple_disease_cleaned' # path to new directory
+original_dataset_path = r'C:\Users\siddh\Downloads\kaggle-apple-disease-dataset\datasets\train' # path to old directory
 
 # these are the valid paths for different classes of diseases
 valid_classes = ["Apple Scab", "Apple Black Rot", "Apple Cedar Rust", "Apple Healthy"]
