@@ -5,13 +5,20 @@
 [![Portfolio Guide](https://img.shields.io/badge/Portfolio-context-0969DA?style=for-the-badge&logo=github)](https://github.com/Siddhantdamre/Siddhantdamre/blob/main/PORTFOLIO.md)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-AppleO classifies apple leaf photos into four classes (apple scab, black rot, cedar apple rust, healthy) with a fine-tuned ResNet50, and looks up treatment advice for the predicted disease (`treatments.JSON`, with sources). A React/TypeScript dashboard frontend for orchard management (orchards, trees, scanned images, reports, AI chat) sits on top.
+AppleO classifies apple leaf photos into four classes (apple scab, black rot, cedar apple rust, healthy) with a fine-tuned ResNet50, and looks up treatment advice for the predicted disease (`ml/treatments.json`, with sources). `frontend/` is a React + MUI orchard dashboard that type-checks and builds, but the backend it calls is not in this repo.
+
+```
+ml/                 training, prediction, treatments.json, tests/ (no TensorFlow needed)
+docs/audit/         split-leakage audit: browser page + Node tests (published on GitHub Pages)
+frontend/           React (Create React App) + MUI dashboard: npm ci && npm run build; needs a backend at :8000
+frontend-legacy/    an unrelated Next.js scaffold that was mixed into this repo, kept for reference
+```
 
 ## Headline: can you trust the test accuracy?
 
 Two things can make an image classifier look better, or behave worse, than it is. Neither shows up in a training log. This repo now ships a tool for each.
 
-**1. Train/test leakage.** `data_split.py` splits *individual images* at random (70/15/15). If the source dataset already contains flipped, rotated or re-exposed copies of the same leaf, as many Kaggle plant-disease sets do, copies land on both sides, and test accuracy then rewards memorisation. The **[split-leakage audit](https://siddhantdamre.github.io/AppleO/audit/)** takes your `train/val/test/<class>/` folder in the browser (nothing is uploaded) and reports:
+**1. Train/test leakage.** `ml/data_split.py` splits *individual images* at random (70/15/15). If the source dataset already contains flipped, rotated or re-exposed copies of the same leaf, as many Kaggle plant-disease sets do, copies land on both sides, and test accuracy then rewards memorisation. The **[split-leakage audit](https://siddhantdamre.github.io/AppleO/audit/)** takes your `train/val/test/<class>/` folder in the browser (nothing is uploaded) and reports:
 
 - the share of test and val images that are near-copies of a training image, under any flip or 90° rotation, per class;
 - copies filed under a *different* class than their match (label noise);
@@ -19,7 +26,7 @@ Two things can make an image classifier look better, or behave worse, than it is
 
 Click "Run on the synthetic example" to see it find 7 planted copies among 151 generated images, one of them filed under the wrong class.
 
-**2. Label order.** Keras' `flow_from_directory` numbers classes alphabetically. `prediction_model.py` turned the predicted index back into a disease name using unsorted `os.listdir`, which is filesystem-dependent. On a machine that does not list alphabetically, a correct prediction would print the wrong disease and the wrong treatment advice. The fix (`sorted(...)`, directories only) is in `prediction_model.py` and `model_building.py`.
+**2. Label order.** Keras' `flow_from_directory` numbers classes alphabetically. `ml/prediction_model.py` turned the predicted index back into a disease name using unsorted `os.listdir`, which is filesystem-dependent. On a machine that does not list alphabetically, a correct prediction would print the wrong disease and the wrong treatment advice. The fix (`sorted(...)`, directories only) is in `prediction_model.py` and `model_building.py`.
 
 ## How the audit works, and how well
 
@@ -41,35 +48,37 @@ npx serve .     # or any static server, then open the printed URL (ES modules ne
 - **Synthetic validation only.** The audit has not been run on the real apple dataset here: the data is not in the repo. Its accuracy on real photos is unmeasured.
 - **What it misses.** Heavy crops, zooms or shifts (the kind `ImageDataGenerator` applies), and re-photographs of the same leaf from a new angle, change the 32×32 image too much to be caught. A clean report rules out exact and lightly edited copies, not every form of leakage.
 - **No accuracy numbers.** There is no trained model, evaluation log or confusion matrix in the repository, so this README states no accuracy. `new_model.py` prints test accuracy and a confusion matrix when run.
-- **Python not re-run.** The label-order fix was made on a machine without Python and has not been executed.
-- **Frontend is a flat file dump.** The React components, Next.js files and Python scripts all sit at the repository root, and no build was attempted in this update. `api.ts` expects a backend (`/api/orchards/`, `/api/trees/`, `/api/scanned-images/`) that is not in this repo.
+- **Python only partly verified.** `ml/tests` checks that every script compiles, that the class-to-name mapping is sorted like Keras, that `treatments.json` covers exactly the trained classes with sourced advice, and that no script opens a file whose name only matches on a case-insensitive filesystem. Training and prediction themselves have not been run (no dataset or model here).
+- **Frontend without a backend.** `frontend/` builds and shows its login page, but every screen calls an API at `localhost:8000` (`/api/orchards/`, `/api/trees/`, `/api/scanned-images/`, ...) that is not in this repo, so nothing past login works. The live demo is the audit page.
 
 ## Pipeline
 
 ```mermaid
 flowchart LR
-    A[Kaggle apple leaf images] --> B[data_clean.py: 4 classes]
-    B --> C[data_split.py: random 70/15/15 by image]
+    A[Kaggle apple leaf images] --> B[ml/data_clean.py: 4 classes]
+    B --> C[ml/data_split.py: random 70/15/15 by image]
     C -. audit here .-> X[docs/audit: near-copies across splits?]
-    C --> D[new_model.py: ResNet50 fine-tune + confusion matrix]
-    D --> E[prediction_model.py: predict + treatment lookup]
-    E --> F[treatments.JSON]
+    C --> D[ml/new_model.py: ResNet50 fine-tune + confusion matrix]
+    D --> E[ml/prediction_model.py: predict + treatment lookup]
+    E --> F[ml/treatments.json]
 ```
 
 | Path | Purpose |
 | --- | --- |
-| `data_clean.py`, `data_split.py`, `data_preprocessing.py` | Class filtering, random split, resizing to 224×224. |
-| `new_model.py` | ResNet50 (ImageNet weights) fine-tuning with augmentation, early stopping, confusion matrix, advice lookup. |
-| `model_building.py` | Earlier small CNN baseline on preprocessed `.npy` arrays. |
-| `prediction_model.py` | Single-image prediction and treatment advice. |
-| `treatments.JSON` | Treatments and general advice per disease, with source links. |
+| `ml/data_clean.py`, `ml/data_split.py`, `ml/data_preprocessing.py` | Class filtering, random split, resizing to 224×224. |
+| `ml/new_model.py` | ResNet50 (ImageNet weights) fine-tuning with augmentation, early stopping, confusion matrix, advice lookup. |
+| `ml/model_building.py` | Earlier small CNN baseline on preprocessed `.npy` arrays. |
+| `ml/prediction_model.py` | Single-image prediction and treatment advice. |
+| `ml/treatments.json` | Treatments and general advice per disease, with source links. |
+| `ml/tests/` | Consistency checks that run without TensorFlow (`python -m unittest discover -s ml/tests`). |
 | `docs/audit/` | Split-leakage and label-order audit (browser + Node tests). |
-| `Dashboard.tsx`, `AdvancedAnalytics.tsx`, `AIChat.tsx`, `PredictionForm.tsx`, `ReportGenerator.tsx` | Dashboard frontend components. |
-| `api.ts`, `AuthContext.tsx`, `Login.tsx` | API client and auth flow. |
+| `frontend/` | Orchard dashboard (React, MUI, Recharts): `cd frontend && npm ci && npm run build`. |
+| `frontend-legacy/nextjs-suite/` | Next.js "AI/ML Application Suite" scaffold, unrelated to apples; its `components/` and `lib/` folders are missing. |
 
 Run the ML scripts in order (TensorFlow 2, OpenCV, scikit-learn). The scripts hard-code absolute Windows paths to the dataset, so edit `base_dir` at the top of each first:
 
 ```bash
+cd ml
 python data_clean.py && python data_split.py
 python new_model.py          # trains, evaluates, saves best_apple_disease_model.keras
 python prediction_model.py   # predicts one image and prints advice
@@ -81,7 +90,8 @@ Note: `prediction_model.py` loads `apple_disease_model.keras`, which is the file
 
 - Run the audit on the real split and publish the leak rate next to the test accuracy. If it is non-zero, re-split by source image (group split) and report both numbers.
 - Commit the evaluation output (accuracy, confusion matrix) of `new_model.py`.
-- Move the frontend into `src/`, add mock API fixtures, and deploy a clickable demo.
+- Add a mock-API mode to `frontend/` (fixtures for the endpoints in `src/services/api.ts`) so the dashboard can be deployed as a clickable demo, or connect it to a small FastAPI wrapper around `ml/prediction_model.py`.
+- Delete `frontend-legacy/` once nothing in it is needed.
 
 ## License
 
