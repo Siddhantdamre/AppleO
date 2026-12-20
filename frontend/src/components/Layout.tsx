@@ -6,7 +6,6 @@ import {
   Toolbar,
   Typography,
   List,
-  ListItem,
   ListItemButton,
   ListItemIcon,
   ListItemText,

@@ -14,7 +14,6 @@ import {
   CardContent,
   Grid,
   Chip,
-  Divider,
   List,
   ListItem,
   ListItemText,
@@ -26,7 +25,6 @@ import {
   Warning as WarningIcon,
   CheckCircle as CheckCircleIcon,
   Info as InfoIcon,
-  TrendingUp as TrendingIcon,
 } from '@mui/icons-material';
 import apiService from '../services/api';
 import { HealthReport } from '../types';

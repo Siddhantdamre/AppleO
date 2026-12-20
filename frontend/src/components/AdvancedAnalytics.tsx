@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState,} from 'react';
 import {
   Box,
   Paper,
@@ -6,7 +6,6 @@ import {
   Tabs,
   Tab,
   Button,
-  TextField,
   Select,
   MenuItem,
   FormControl,
@@ -18,16 +17,9 @@ import {
   Grid,
   Chip,
   LinearProgress,
-  Table,
-  TableBody,
-  TableCell,
-  TableContainer,
-  TableHead,
-  TableRow,
 } from '@mui/material';
 import {
   CloudUpload as UploadIcon,
-  Analytics as AnalyticsIcon,
   TrendingUp as TrendingIcon,
   Warning as WarningIcon,
   Grass as GrassIcon,
@@ -41,11 +33,6 @@ import {
   Tooltip,
   Legend,
   ResponsiveContainer,
-  BarChart,
-  Bar,
-  PieChart,
-  Pie,
-  Cell,
 } from 'recharts';
 import apiService from '../services/api';
 import { NDVIAnalysis, AnomalyDetection, HealthTrends } from '../types';
@@ -139,32 +126,6 @@ const AdvancedAnalytics: React.FC<AdvancedAnalyticsProps> = ({ orchardId }) => {
       setError(err.response?.data?.error || 'Health trends analysis failed');
     } finally {
       setLoading(false);
-    }
-  };
-
-  const getHealthColor = (status: string) => {
-    switch (status.toLowerCase()) {
-      case 'healthy':
-        return '#4caf50';
-      case 'stressed':
-        return '#ff9800';
-      case 'unhealthy':
-        return '#f44336';
-      default:
-        return '#9e9e9e';
-    }
-  };
-
-  const getAnomalyColor = (severity: string) => {
-    switch (severity.toLowerCase()) {
-      case 'high':
-        return '#f44336';
-      case 'medium':
-        return '#ff9800';
-      case 'low':
-        return '#4caf50';
-      default:
-        return '#9e9e9e';
     }
   };
 

@@ -10,7 +10,6 @@ import {
   Card,
   CardContent,
   CardMedia,
-  Grid,
   Chip,
   LinearProgress,
 } from '@mui/material';

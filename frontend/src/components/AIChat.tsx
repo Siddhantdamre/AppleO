@@ -8,7 +8,6 @@ import {
   Avatar,
   List,
   ListItem,
-  ListItemText,
   ListItemAvatar,
   IconButton,
   Chip,
@@ -16,7 +15,6 @@ import {
   CircularProgress,
   Card,
   CardContent,
-  Divider,
 } from '@mui/material';
 import {
   Send as SendIcon,
@@ -98,7 +96,8 @@ const AIChat: React.FC<AIChatProps> = ({ orchardId }) => {
     }
   };
 
-  const formatTimestamp = (timestamp: string) => {
+  const formatTimestamp = (timestamp?: string) => {
+    if (!timestamp) return "";
     return new Date(timestamp).toLocaleTimeString();
   };
 
@@ -248,4 +247,4 @@ const AIChat: React.FC<AIChatProps> = ({ orchardId }) => {
   );
 };
 
-export default AIChat; 
+export default AIChat; 
