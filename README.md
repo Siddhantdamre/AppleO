@@ -1,6 +1,7 @@
 # AppleO - Apple Leaf Disease Detection and Orchard Dashboard
 
 [![Live Demo](https://img.shields.io/badge/Live_Demo-open-2DA44E?style=for-the-badge&logo=githubpages)](https://siddhantdamre.github.io/AppleO/)
+[![Dashboard demo](https://img.shields.io/badge/Dashboard_demo-no_backend-2e7d32?style=for-the-badge&logo=githubpages)](https://siddhantdamre.github.io/AppleO/dashboard/)
 [![Split audit](https://img.shields.io/badge/Split_leakage_audit-try_it-cf222e?style=for-the-badge)](https://siddhantdamre.github.io/AppleO/audit/)
 [![Portfolio Guide](https://img.shields.io/badge/Portfolio-context-0969DA?style=for-the-badge&logo=github)](https://github.com/Siddhantdamre/Siddhantdamre/blob/main/PORTFOLIO.md)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
@@ -43,13 +44,39 @@ npm test        # 7 tests, Node 20+, no dependencies
 npx serve .     # or any static server, then open the printed URL (ES modules need http://)
 ```
 
+## The dashboard, without a backend: a keyless demo mode
+
+`npm run build:demo` (in `frontend/`) builds the orchard dashboard with an axios adapter that answers every API call in the browser (`frontend/src/services/demo/`), into `docs/dashboard/` for GitHub Pages. Sign in with any name. The data is a seeded, synthetic orchard: 60 trees in 5 blocks, one scouting inspection per tree per month for a year. Every count, trend and report is computed from those records. Three things it deliberately does not do:
+
+- **No diagnosis.** The trained ResNet50 is not in the repo, so "Predict Disease" runs only input checks (leaf-green coverage, blur, clipping) and says whether a deployed model should be shown the photo.
+- **No fake NDVI.** NDVI needs a near-infrared band, and an RGB photo has none. The "NDVI" tab reports VARI, a visible-band greenness index, and is labelled as VARI.
+- **No invented confidence.** Scouting records have no model confidence, so the report shows n/a.
+
+**The anomaly detector, and what it can and cannot see.** A disease cluster is planted in one block (Riverside B, May 2026). The detector compares each block with the *other blocks in the same month*, with a one-sided exact binomial test, Bonferroni-corrected over the 60 block-months. Comparing a block with its own past would raise an alarm every scab season. On 200 seeded worlds per row (`src/services/demo/demo.test.ts` pins these numbers):
+
+| share of the block infected | detected (this detector) | false alarms, 200 orchard-years | detected (fixed 20% bar) | false alarms (fixed 20% bar) |
+|---|---|---|---|---|
+| 30% | 27 / 200 | 3 | 181 / 200 | 531 |
+| 50% | 104 / 200 | 2 | 198 / 200 | 527 |
+| 70% | 172 / 200 | 4 | 200 / 200 | 510 |
+| 90% | 198 / 200 | 4 | 200 / 200 | 522 |
+| no outbreak | n/a | 1 | n/a | 563 |
+
+The trade-off is plain: with 12 trees per block, the corrected test needs most of a block infected before it reliably fires, while the fixed bar catches outbreaks early but raises 2.5 to 2.8 false alarms per orchard-year. Larger blocks or more frequent scouting are what would move this, not a cleverer threshold. All of this is on synthetic data with a made-up seasonal model.
+
+```bash
+cd frontend && npm ci
+npm run test:ci      # 18 tests: detector, power curve, image checks, assistant, demo sign-in smoke test
+npm run build:demo   # writes docs/dashboard/; serve docs/ and open /dashboard/
+```
+
 ## Limitations
 
 - **Synthetic validation only.** The audit has not been run on the real apple dataset here: the data is not in the repo. Its accuracy on real photos is unmeasured.
 - **What it misses.** Heavy crops, zooms or shifts (the kind `ImageDataGenerator` applies), and re-photographs of the same leaf from a new angle, change the 32×32 image too much to be caught. A clean report rules out exact and lightly edited copies, not every form of leakage.
 - **No accuracy numbers.** There is no trained model, evaluation log or confusion matrix in the repository, so this README states no accuracy. `new_model.py` prints test accuracy and a confusion matrix when run.
 - **Python only partly verified.** `ml/tests` checks that every script compiles, that the class-to-name mapping is sorted like Keras, that `treatments.json` covers exactly the trained classes with sourced advice, and that no script opens a file whose name only matches on a case-insensitive filesystem. Training and prediction themselves have not been run (no dataset or model here).
-- **Frontend without a backend.** `frontend/` builds and shows its login page, but every screen calls an API at `localhost:8000` (`/api/orchards/`, `/api/trees/`, `/api/scanned-images/`, ...) that is not in this repo, so nothing past login works. The live demo is the audit page.
+- **Frontend without a backend.** Outside demo mode, `frontend/` calls an API at `localhost:8000` that is not in this repo. Demo mode covers every screen with synthetic data; the image checks run in the browser but have not been tried on real leaf photos, and their thresholds are heuristic, not tuned.
 
 ## Pipeline
 
