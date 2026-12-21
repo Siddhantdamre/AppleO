@@ -1,7 +1,8 @@
 import React from 'react';
-import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter, HashRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { ThemeProvider, createTheme } from '@mui/material/styles';
 import { CssBaseline, Box } from '@mui/material';
+import { IS_DEMO } from './services/api';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import Login from './components/Login';
 import Dashboard from './components/Dashboard';
@@ -10,6 +11,9 @@ import Layout from './components/Layout';
 import AIChat from './components/AIChat';
 import AdvancedAnalytics from './components/AdvancedAnalytics';
 import ReportGenerator from './components/ReportGenerator';
+
+// GitHub Pages serves static files only, so the demo build routes with the URL hash.
+const Router = IS_DEMO ? HashRouter : BrowserRouter;
 
 const theme = createTheme({
   palette: {

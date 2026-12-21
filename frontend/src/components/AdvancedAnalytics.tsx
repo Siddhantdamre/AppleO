@@ -191,15 +191,15 @@ const AdvancedAnalytics: React.FC<AdvancedAnalyticsProps> = ({ orchardId }) => {
               <Card>
                 <CardContent>
                   <Typography variant="h6" gutterBottom>
-                    NDVI Statistics
+                    {ndviResult.index_name ?? 'NDVI'} Statistics
                   </Typography>
                   <Box sx={{ mb: 2 }}>
                     <Typography variant="body2" color="textSecondary">
-                      Mean NDVI: {ndviResult.ndvi_statistics.mean.toFixed(3)}
+                      Mean {ndviResult.index_name ?? 'NDVI'}: {ndviResult.ndvi_statistics.mean.toFixed(3)}
                     </Typography>
                     <LinearProgress
                       variant="determinate"
-                      value={Math.min(ndviResult.ndvi_statistics.mean * 100, 100)}
+                      value={Math.max(0, Math.min(ndviResult.ndvi_statistics.mean * 100, 100))}
                       sx={{ height: 8, borderRadius: 4 }}
                     />
                   </Box>
@@ -252,6 +252,7 @@ const AdvancedAnalytics: React.FC<AdvancedAnalyticsProps> = ({ orchardId }) => {
               <MenuItem value={7}>7 days</MenuItem>
               <MenuItem value={30}>30 days</MenuItem>
               <MenuItem value={90}>90 days</MenuItem>
+              <MenuItem value={365}>12 months</MenuItem>
             </Select>
           </FormControl>
           <Button

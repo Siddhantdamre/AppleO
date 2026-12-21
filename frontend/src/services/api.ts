@@ -1,5 +1,10 @@
 import axios, { AxiosInstance, AxiosResponse } from 'axios';
 import { Tree, Orchard, ScannedImage, TreeHealth, PredictionResult, LoginCredentials } from '../types';
+import { demoAdapter } from './demo/adapter';
+
+// Build with REACT_APP_DEMO=true to answer every call in the browser from seeded sample data
+// (src/services/demo). No backend and no model are needed or contacted.
+export const IS_DEMO = process.env.REACT_APP_DEMO === 'true';
 
 const API_BASE_URL = (window as any).env?.REACT_APP_API_URL || 'http://localhost:8000';
 
@@ -12,6 +17,7 @@ class ApiService {
       headers: {
         'Content-Type': 'application/json',
       },
+      ...(IS_DEMO ? { adapter: demoAdapter } : {}),
     });
 
     // Add request interceptor for authentication
@@ -34,7 +40,7 @@ class ApiService {
       (error) => {
         if (error.response?.status === 401) {
           localStorage.removeItem('authToken');
-          window.location.href = '/login';
+          window.location.href = IS_DEMO ? '#/login' : '/login';
         }
         return Promise.reject(error);
       }

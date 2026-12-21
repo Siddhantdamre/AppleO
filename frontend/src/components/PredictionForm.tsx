@@ -23,6 +23,7 @@ const PredictionForm: React.FC = () => {
   const [prediction, setPrediction] = useState<PredictionResult | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [errorIsInfo, setErrorIsInfo] = useState(false);
 
   const handleFileSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -47,6 +48,7 @@ const PredictionForm: React.FC = () => {
       setPrediction(result);
     } catch (err: any) {
       setError(err.response?.data?.message || 'Prediction failed. Please try again.');
+      setErrorIsInfo(Boolean(err.response?.data?.demo));
     } finally {
       setLoading(false);
     }
@@ -144,7 +146,7 @@ const PredictionForm: React.FC = () => {
       </Paper>
 
       {error && (
-        <Alert severity="error" sx={{ mb: 3 }}>
+        <Alert severity={errorIsInfo ? 'info' : 'error'} sx={{ mb: 3 }}>
           {error}
         </Alert>
       )}

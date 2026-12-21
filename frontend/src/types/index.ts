@@ -69,6 +69,7 @@ export interface AuthContextType {
 
 // Advanced Features Types
 export interface NDVIAnalysis {
+  index_name?: string; // 'VARI' in demo mode: an RGB photo cannot give NDVI
   ndvi_statistics: {
     mean: number;
     std: number;
@@ -162,7 +163,7 @@ export interface ChatResponse {
 export interface DashboardStats {
   stats: {
     total_analyses: number;
-    accuracy_rate: number;
+    accuracy_rate?: number;
     active_alerts: number;
     processing_time: number;
   };

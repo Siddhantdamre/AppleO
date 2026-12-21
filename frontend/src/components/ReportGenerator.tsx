@@ -81,7 +81,7 @@ ${Object.entries(report.health_analysis.health_distribution)
 
 Disease Analysis:
 ${Object.entries(report.health_analysis.disease_analysis)
-  .map(([disease, data]) => `- ${disease}: ${data.count} cases, ${(data.avg_confidence * 100).toFixed(1)}% avg confidence`)
+  .map(([disease, data]) => `- ${disease}: ${data.count} cases, ${data.avg_confidence == null ? 'no model confidence' : `${(data.avg_confidence * 100).toFixed(1)}% avg confidence`}`)
   .join('\n')}
 
 RECOMMENDATIONS
@@ -303,7 +303,7 @@ ${report.recommendations
                     </Typography>
                     <Typography variant="body2" color="textSecondary">
                       Cases: {data.count} | Trees Affected: {data.trees_affected} | 
-                      Avg Confidence: {(data.avg_confidence * 100).toFixed(1)}%
+                      Avg Confidence: {data.avg_confidence == null ? 'n/a (scouting records)' : `${(data.avg_confidence * 100).toFixed(1)}%`}
                     </Typography>
                   </Box>
                 ))}

@@ -9,7 +9,9 @@ import {
   Alert,
   CircularProgress,
 } from '@mui/material';
+import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
+import { IS_DEMO } from '../services/api';
 
 const Login: React.FC = () => {
   const [credentials, setCredentials] = useState({
@@ -19,6 +21,7 @@ const Login: React.FC = () => {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const { login } = useAuth();
+  const navigate = useNavigate();
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
@@ -27,10 +30,9 @@ const Login: React.FC = () => {
     try {
       console.log('Login form submitted');
       await login(credentials);
-      console.log('Login successful, navigating to dashboard');
-      
-      // Force a page refresh to clear any cached state
-      window.location.href = '/dashboard';
+      // Router navigation, not a full reload: a hard-coded '/dashboard' URL breaks under any
+      // sub-path deployment (e.g. GitHub Pages), and the auth state change already re-routes.
+      navigate('/dashboard', { replace: true });
     } catch (err: any) {
       console.error('Login error:', err);
       setError(err.response?.data?.message || 'Login failed. Please check your credentials.');
@@ -72,6 +74,12 @@ const Login: React.FC = () => {
           <Typography component="h2" variant="h6" color="textSecondary" gutterBottom>
             Sign In
           </Typography>
+
+          {IS_DEMO && (
+            <Alert severity="info" sx={{ width: '100%', mb: 2 }}>
+              Demo mode: any username and password work.
+            </Alert>
+          )}
 
           {error && (
             <Alert severity="error" sx={{ width: '100%', mb: 2 }}>

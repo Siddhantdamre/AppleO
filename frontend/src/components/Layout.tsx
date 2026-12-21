@@ -13,6 +13,7 @@ import {
   Divider,
   useTheme,
   useMediaQuery,
+  Alert,
 } from '@mui/material';
 import {
   Menu as MenuIcon,
@@ -29,6 +30,7 @@ import {
 } from '@mui/icons-material';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
+import { IS_DEMO } from '../services/api';
 
 const drawerWidth = 240;
 
@@ -168,6 +170,11 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
         }}
       >
         <Toolbar />
+        {IS_DEMO && (
+          <Alert severity="info" sx={{ mb: 2 }}>
+            Demo mode: a synthetic sample orchard, computed in your browser. No backend and no trained model; nothing you upload leaves the page.
+          </Alert>
+        )}
         {children}
       </Box>
     </Box>
