@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AppleO | Will a lab-trained leaf model work in your orchard?</title>
+<style>
+  :root { --ink:#1f2328; --muted:#59636e; --line:#d0d7de; --bg:#f6f8fa; --accent:#1a7f37; --warn:#9a6700; --bad:#cf222e; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif; color:var(--ink); background:var(--bg); }
+  header { background:#fff; border-bottom:1px solid var(--line); padding:28px 20px; }
+  .wrap { max-width:980px; margin:0 auto; }
+  h1 { margin:0 0 8px; font-size:clamp(26px,4vw,40px); line-height:1.1; }
+  h2 { font-size:20px; margin:0 0 10px; }
+  p.lead { color:var(--muted); font-size:18px; max-width:760px; margin:0; }
+  nav a { color:var(--accent); margin-right:16px; font-weight:600; text-decoration:none; }
+  main { padding:20px; }
+  section { background:#fff; border:1px solid var(--line); border-radius:8px; padding:20px; margin:0 auto 16px; max-width:980px; }
+  .row { display:grid; grid-template-columns:minmax(220px,320px) 1fr; gap:20px; }
+  @media (max-width:720px){ .row { grid-template-columns:1fr; } }
+  #drop { border:2px dashed var(--line); border-radius:8px; min-height:220px; display:flex; align-items:center; justify-content:center; text-align:center; color:var(--muted); cursor:pointer; padding:12px; }
+  #drop img { max-width:100%; max-height:300px; border-radius:6px; }
+  .bar { height:10px; background:#eaeef2; border-radius:5px; overflow:hidden; margin:4px 0 10px; }
+  .bar > i { display:block; height:100%; background:var(--accent); }
+  .tag { display:inline-block; padding:2px 8px; border-radius:12px; font-size:13px; font-weight:600; }
+  .ok { background:#dafbe1; color:#116329; } .mid { background:#fff8c5; color:var(--warn); } .no { background:#ffebe9; color:var(--bad); }
+  table { border-collapse:collapse; width:100%; font-size:15px; }
+  th,td { text-align:left; padding:8px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { color:var(--muted); font-weight:600; }
+  td.num, th.num { text-align:right; font-variant-numeric:tabular-nums; }
+  .muted { color:var(--muted); }
+  button { font:inherit; border:1px solid var(--line); background:#fff; border-radius:6px; padding:6px 10px; cursor:pointer; margin:0 6px 6px 0; }
+  .hidden { display:none; }
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <nav><a href="../">AppleO</a><a href="../audit/">Split audit</a><a href="../dashboard/">Dashboard demo</a></nav>
+  <h1>Will a lab-trained leaf model work in your orchard?</h1>
+  <p class="lead">Most apple-disease classifiers are trained on PlantVillage: one leaf, on a plain background, under even light. This page measures what happens when such a model sees field photos, and checks your own photo before you trust a prediction.</p>
+</div></header>
+<main>
+<section>
+  <h2>Check a photo</h2>
+  <div class="row">
+    <div>
+      <label id="drop" for="file"><span>Drop or choose a leaf photo (JPEG or PNG). It stays in your browser.</span></label>
+      <input id="file" type="file" accept="image/*" class="hidden">
+      <p class="muted" id="status">Loading MobileNet (about 14 MB, once)…</p>
+    </div>
+    <div id="out" class="muted">The result appears here: how familiar the photo looks to the model, then its best guess.</div>
+  </div>
+</section>
+<section>
+  <h2>What we measured</h2>
+  <div id="results" class="muted">Loading results…</div>
+</section>
+<section>
+  <h2>How this was done</h2>
+  <p>Each photo goes through MobileNet v2 (ImageNet weights, frozen) to give 1,280 numbers. A logistic regression on those numbers picks one of three classes that both datasets share: apple scab, cedar apple rust, healthy. PlantDoc has no black rot, so black rot is left out. The predictions were committed to the repository before any result was computed (<a href="https://github.com/Siddhantdamre/AppleO/blob/main/field/PREREGISTRATION.md">PREREGISTRATION.md</a>). The familiarity score is the distance from the photo to the nearest class centre of the training photos. "Unfamiliar" means farther than 99% of the training photos.</p>
+  <p class="muted">Limits: PlantDoc's apple test split is only 29 photos, so those intervals are wide. PlantDoc labels were collected from web images and include some errors. Three classes, one feature extractor. This is not a field trial, and the page does not give treatment advice.</p>
+</section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/mobilenet@2.1.1/dist/mobilenet.min.js"></script>
+<script type="module" src="./field.mjs"></script>
+</body>
+</html>

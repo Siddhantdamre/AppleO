@@ -2,6 +2,7 @@
 
 [![Live Demo](https://img.shields.io/badge/Live_Demo-open-2DA44E?style=for-the-badge&logo=githubpages)](https://siddhantdamre.github.io/AppleO/)
 [![Dashboard demo](https://img.shields.io/badge/Dashboard_demo-no_backend-2e7d32?style=for-the-badge&logo=githubpages)](https://siddhantdamre.github.io/AppleO/dashboard/)
+[![Field check](https://img.shields.io/badge/Lab_to_field-check_a_photo-1a7f37?style=for-the-badge)](https://siddhantdamre.github.io/AppleO/field/)
 [![Split audit](https://img.shields.io/badge/Split_leakage_audit-try_it-cf222e?style=for-the-badge)](https://siddhantdamre.github.io/AppleO/audit/)
 [![Portfolio Guide](https://img.shields.io/badge/Portfolio-context-0969DA?style=for-the-badge&logo=github)](https://github.com/Siddhantdamre/Siddhantdamre/blob/main/PORTFOLIO.md)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
@@ -13,6 +14,41 @@ ml/                 training, prediction, treatments.json, tests/ (no TensorFlow
 docs/audit/         split-leakage audit: browser page + Node tests (published on GitHub Pages)
 frontend/           React (Create React App) + MUI dashboard: npm ci && npm run build; needs a backend at :8000
 frontend-legacy/    an unrelated Next.js scaffold that was mixed into this repo, kept for reference
+```
+
+## Lab to field: what a PlantVillage model does on photos from real settings
+
+[**Try the field-readiness checker**](https://siddhantdamre.github.io/AppleO/field/): drop in a leaf photo. It first says whether the photo looks like anything the model was trained on, then gives its guess. Everything runs in the browser.
+
+Nearly every apple-disease model, including this repo's ResNet50, is trained on PlantVillage: lab photos of one leaf on a plain background. Field photos look different. I wrote down predictions before computing anything ([`field/PREREGISTRATION.md`](field/PREREGISTRATION.md), commit 025cd888), then measured. Setup: frozen ImageNet MobileNet v2 features (1,280 numbers per photo) and a logistic regression. The three classes both datasets share are scab, cedar apple rust and healthy. Data: PlantVillage, 2,550 apple photos; [PlantDoc](https://github.com/pratikkayal/PlantDoc-Dataset) (CC BY 4.0), 273 apple photos taken in real settings.
+
+| Trained on → tested on | Photos | Accuracy (95% interval) | Predicted beforehand |
+|---|---|---|---|
+| PlantVillage → PlantVillage held-out | 510 | **98.6%** (97.2–99.3) | ≥ 97% ✓ |
+| PlantVillage → PlantDoc test | 29 | **48.3%** (31–66) | 40–60% ✓ |
+| PlantVillage → all PlantDoc apple photos | 273 | **49.1%** (43–55) | (not pre-registered) |
+| PlantDoc train → PlantDoc test | 29 | **69.0%** (51–83) | 65–80% ✓ |
+| PlantVillage + PlantDoc → PlantDoc test | 29 | **72.4%** (54–85) | +0 to +5 points over PlantDoc-only ✓ (+3.4) |
+
+What this shows:
+
+- **The lab score is mostly background.** Using only the four 16×16 corner patches of each PlantVillage photo (24 colour numbers, almost no leaf), a classifier names the class with **87%** balanced accuracy over the three classes (chance 33%), and **75%** over all four apple classes. This repeats, on the apple classes, the bias Noyan (2022, arXiv:2206.04374) found across PlantVillage ([`field/shortcut.mjs`](field/shortcut.mjs)). A 98.6% lab accuracy is not evidence that a model recognises the disease.
+- **On field photos the lab model gets half its answers wrong.** 49.1% over all 273 PlantDoc photos (chance is 33%). It calls **72 of 91 healthy field leaves "scab"**: in an orchard, that is a spray recommendation for a leaf that needs none.
+- **A fix with no labels.** Standardising the features with the mean and spread of the unlabelled field photos, instead of the lab photos, lifts the same model from 49.1% to **65.2%** (59–71) over all 273. It needs a batch of orchard photos but none of their labels.
+- **Lab photos help most when field photos are scarce.** Field photos per class → accuracy on the PlantDoc test split (mean of 20 draws), field-only vs lab+field: 1 → 42% vs 52%; 5 → 52% vs 59%; 20 → 62% vs 66%; 40 → 69% vs 69%. With all PlantDoc photos (5-fold CV, 273 photos) adding lab photos changes little (76.9% vs 78.0%).
+- **The model can tell when it is out of its depth.** Distance to the nearest training-class centre separates PlantVillage test photos from PlantDoc photos with AUROC **0.978** (predicted > 0.95). The checker uses this to warn before it guesses.
+
+Limits: PlantDoc's apple test split is 29 photos, so those rows have wide intervals; the 273-photo rows are the firmer numbers. PlantDoc was collected from web images and has some label errors. One frozen feature extractor, three classes, no field trial. The learning curve, the 273-photo rows and the re-standardisation were added after the pre-registration and are labelled that way.
+
+**A bug the browser test caught, and the fix.** The first run fed full-size photos straight into MobileNet. On a 16-megapixel PlantDoc photo, the browser (WebGL) and Node (WASM) produced slightly different features, and the over-fitted classifier called the same rust leaf rust (99%) in Node and healthy (89%) in the browser. Every photo now goes through the same area-average downscale to 256 px first ([`docs/field/prep.mjs`](docs/field/prep.mjs)). The deployed model's L2 strength is chosen by 5-fold CV on field photos (0.01). All numbers above are from the corrected run; the first-run numbers and the change are recorded in the pre-registration file. The same photo now scores rust 94.5% in Node and 95% in the browser.
+
+```bash
+cd field && npm install           # tfjs (WASM backend), MobileNet, jpeg-js; no native modules
+node features.mjs ../data/feat/pv.json scab=<PlantVillage>/Apple___Apple_scab rust=... healthy=...
+node eval.mjs ../data/feat/pv.json ../data/feat/pd.json ../data/feat/eval.json
+node shortcut.mjs <PlantVillage raw/color> ../data/feat/shortcut.json
+node export.mjs ../data/feat/pv.json ../data/feat/pd.json ../data/feat/eval.json ../data/feat/shortcut.json ../docs/field
+node --test field.test.mjs        # 3 tests
 ```
 
 ## Headline: can you trust the test accuracy?

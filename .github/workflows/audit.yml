@@ -15,3 +15,13 @@ jobs:
         with:
           node-version: ${{ matrix.node }}
       - run: npm test
+  field:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test field/field.test.mjs
+      - name: published results and model are present and consistent
+        run: node -e "const m=require('./docs/field/model.json'),r=require('./docs/field/results.json');if(m.W.length!==3||m.mu.length!==1280)throw 'model shape';if(!(r.preregistered['PV -> PV held-out'].acc>0.9))throw 'results'"

@@ -1,0 +1,15 @@
+{
+  "name": "appleo-field",
+  "private": true,
+  "type": "module",
+  "description": "Lab-to-field generalisation of apple leaf disease classifiers: PlantVillage -> PlantDoc",
+  "scripts": {
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@tensorflow-models/mobilenet": "^2.1.1",
+    "@tensorflow/tfjs": "^4.22.0",
+    "@tensorflow/tfjs-backend-wasm": "^4.22.0",
+    "jpeg-js": "^0.4.4"
+  }
+}

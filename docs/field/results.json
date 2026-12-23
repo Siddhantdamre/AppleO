@@ -1,0 +1,331 @@
+{
+ "classes": [
+  "scab",
+  "rust",
+  "healthy"
+ ],
+ "sizes": {
+  "pvTrain": 2040,
+  "pvTest": 510,
+  "pdTrain": 244,
+  "pdTest": 29
+ },
+ "preregistered": {
+  "PV -> PV held-out": {
+   "n": 510,
+   "acc": 0.986,
+   "balanced": 0.981,
+   "recall": [
+    0.992,
+    0.964,
+    0.988
+   ],
+   "confusion": [
+    [
+     125,
+     0,
+     1
+    ],
+    [
+     2,
+     53,
+     0
+    ],
+    [
+     3,
+     1,
+     325
+    ]
+   ],
+   "acc_ci95": [
+    0.972,
+    0.993
+   ]
+  },
+  "PV -> PlantDoc test": {
+   "n": 29,
+   "acc": 0.483,
+   "balanced": 0.47,
+   "recall": [
+    0.6,
+    0.7,
+    0.111
+   ],
+   "confusion": [
+    [
+     6,
+     4,
+     0
+    ],
+    [
+     3,
+     7,
+     0
+    ],
+    [
+     8,
+     0,
+     1
+    ]
+   ],
+   "acc_ci95": [
+    0.314,
+    0.656
+   ]
+  },
+  "PlantDoc train -> PlantDoc test": {
+   "n": 29,
+   "acc": 0.69,
+   "balanced": 0.693,
+   "recall": [
+    0.6,
+    0.7,
+    0.778
+   ],
+   "confusion": [
+    [
+     6,
+     2,
+     2
+    ],
+    [
+     2,
+     7,
+     1
+    ],
+    [
+     2,
+     0,
+     7
+    ]
+   ],
+   "acc_ci95": [
+    0.508,
+    0.828
+   ]
+  },
+  "PV + PlantDoc -> PlantDoc test": {
+   "n": 29,
+   "acc": 0.724,
+   "balanced": 0.726,
+   "recall": [
+    0.7,
+    0.7,
+    0.778
+   ],
+   "confusion": [
+    [
+     7,
+     3,
+     0
+    ],
+    [
+     2,
+     7,
+     1
+    ],
+    [
+     2,
+     0,
+     7
+    ]
+   ],
+   "acc_ci95": [
+    0.543,
+    0.853
+   ]
+  },
+  "ood_auroc_pvtest_vs_pdtest": 0.978
+ },
+ "exploratory": {
+  "ood_threshold_p99_pvtrain": 59.132,
+  "ood_flag_rate": {
+   "pvTest": 0.01,
+   "pdTest": 0.828
+  },
+  "pv_model_on_all_plantdoc": {
+   "n": 273,
+   "acc": 0.491,
+   "balanced": 0.49,
+   "recall": [
+    0.753,
+    0.596,
+    0.121
+   ],
+   "confusion": [
+    [
+     70,
+     23,
+     0
+    ],
+    [
+     36,
+     53,
+     0
+    ],
+    [
+     72,
+     8,
+     11
+    ]
+   ],
+   "acc_ci95": [
+    0.432,
+    0.55
+   ]
+  },
+  "cv5_all_plantdoc": {
+   "n": 273,
+   "field_only": 0.769,
+   "field_only_ci95": [
+    0.716,
+    0.815
+   ],
+   "lab_plus_field": 0.78,
+   "lab_plus_field_ci95": [
+    0.727,
+    0.825
+   ]
+  },
+  "pv_model_field_restandardised": {
+   "n": 29,
+   "acc": 0.655,
+   "balanced": 0.663,
+   "recall": [
+    0.4,
+    0.7,
+    0.889
+   ],
+   "confusion": [
+    [
+     4,
+     4,
+     2
+    ],
+    [
+     0,
+     7,
+     3
+    ],
+    [
+     1,
+     0,
+     8
+    ]
+   ]
+  },
+  "pv_model_all_plantdoc_restandardised": {
+   "n": 273,
+   "acc": 0.652,
+   "balanced": 0.653,
+   "recall": [
+    0.441,
+    0.584,
+    0.934
+   ],
+   "confusion": [
+    [
+     41,
+     29,
+     23
+    ],
+    [
+     14,
+     52,
+     23
+    ],
+    [
+     6,
+     0,
+     85
+    ]
+   ],
+   "acc_ci95": [
+    0.594,
+    0.706
+   ]
+  },
+  "learning_curve": [
+   {
+    "k": 1,
+    "field_only": 0.422,
+    "lab_plus_field": 0.519,
+    "draws": 20
+   },
+   {
+    "k": 2,
+    "field_only": 0.427,
+    "lab_plus_field": 0.548,
+    "draws": 20
+   },
+   {
+    "k": 5,
+    "field_only": 0.524,
+    "lab_plus_field": 0.588,
+    "draws": 20
+   },
+   {
+    "k": 10,
+    "field_only": 0.588,
+    "lab_plus_field": 0.616,
+    "draws": 20
+   },
+   {
+    "k": 20,
+    "field_only": 0.624,
+    "lab_plus_field": 0.66,
+    "draws": 20
+   },
+   {
+    "k": 40,
+    "field_only": 0.686,
+    "lab_plus_field": 0.69,
+    "draws": 20
+   }
+  ]
+ },
+ "shortcut": {
+  "features": "colour mean and sd of the four 16x16 corner patches (24 numbers), no leaf pixels",
+  "four_class": {
+   "classes": [
+    "scab",
+    "black_rot",
+    "rust",
+    "healthy"
+   ],
+   "n_test": 615,
+   "acc": 0.675,
+   "balanced_acc": 0.749,
+   "chance_balanced": 0.25
+  },
+  "three_shared": {
+   "classes": [
+    "scab",
+    "rust",
+    "healthy"
+   ],
+   "n_test": 508,
+   "acc": 0.823,
+   "balanced_acc": 0.873,
+   "chance_balanced": 0.333
+  }
+ },
+ "predictions": {
+  "PV -> PV held-out": [
+   0.97,
+   1
+  ],
+  "PV -> PlantDoc test": [
+   0.4,
+   0.6
+  ],
+  "PlantDoc train -> PlantDoc test": [
+   0.65,
+   0.8
+  ],
+  "PV + PlantDoc -> PlantDoc test": [
+   0.69,
+   0.74
+  ]
+ }
+}
